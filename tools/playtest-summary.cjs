@@ -10,7 +10,10 @@ function summarize(input, build, kind) {
       if (!r || r.v!==9 || !['deck','draft'].includes(r.mode) || !['p','c'].includes(r.first) || typeof r.cpu!=='string' || !r.rules || !ruleKeys.every(k=>typeof r.rules[k]==='boolean') || !Array.isArray(r.moves)) throw Error('Unsupported or incomplete v9 deck/draft record');
       const owners = new Map(), counts = {p:{},c:{}};
       const inc = (w,cause) => counts[w][cause]=(counts[w][cause]||0)+1;
+      let expected = r.first; const turns = {p:0,c:0};
       for (const m of r.moves) {
+        if (owners.size===16 || (turns.p===8 && turns.c===8) || m.who!==expected || turns[m.who]>=8) throw Error('Invalid turn order or extra move');
+        turns[m.who]++; expected=m.who==='p'?'c':'p';
         if (!['p','c'].includes(m.who) || !Array.isArray(m.flips)) throw Error('Malformed move');
         if (m.pass) { if(m.flips.length) throw Error('Pass with captures'); continue; }
         if (!/^[A-D][1-4]$/.test(m.cell) || owners.has(m.cell)) throw Error('Invalid placement');
@@ -20,6 +23,7 @@ function summarize(input, build, kind) {
           owners.set(f.cell,m.who); inc(m.who,f.cause);
         }
       }
+      if (owners.size!==16 && (turns.p!==8 || turns.c!==8)) throw Error('Incomplete game');
       const p=[...owners.values()].filter(x=>x==='p').length,c=owners.size-p;
       if (r.result?.p!==p || r.result?.c!==c) throw Error('Final score does not match replay');
       const rules=Object.fromEntries(ruleKeys.map(k=>[k,r.rules[k]]));
