@@ -1,6 +1,6 @@
 # G4C Unity
 
-Primo incremento di BIT-81. Il nucleo C# gestisce mano, turni, anteprima, cattura base, punteggio e fine della partita 4×4. L’avversario sceglie la mossa con più catture immediate, con spareggio per ordine di mano e di cella. Per ricominciare si crea una nuova istanza di `Match` con due mazzi ordinati. Scena e comandi di gioco saranno il prossimo incremento.
+Primo incremento di BIT-81. Il nucleo C# gestisce mano, turni, anteprima, cattura base, punteggio e fine della partita 4×4. L’avversario sceglie la mossa con più catture immediate, con spareggio per ordine di mano e di cella. Per ricominciare si crea una nuova istanza di `Match` con due mazzi ordinati. Aprire `Assets/Scenes/Match.unity` nell’Editor e premere Play. Scegliere una carta, toccare una casella libera, poi confermare o annullare l’anteprima. Il risultato e il riavvio compaiono a fine partita.
 
 ## Verifica fuori dall’Editor
 
