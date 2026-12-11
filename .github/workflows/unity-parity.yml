@@ -1,0 +1,38 @@
+name: Parità Unity
+
+on:
+  pull_request:
+    paths:
+      - 'Unity/**'
+      - 'index.html'
+      - '.github/workflows/unity-parity.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'Unity/**'
+      - 'index.html'
+      - '.github/workflows/unity-parity.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: Parità C# con il prototipo web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Confronta le partite deterministiche
+        run: |
+          fixture="$(mktemp)"
+          node Unity/Tests/web-parity.cjs > "$fixture"
+          dotnet run --project Unity/Tests/G4C.Parity.csproj -- "$fixture"
