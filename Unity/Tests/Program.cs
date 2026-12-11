@@ -27,6 +27,33 @@ internal static class Program
     private static string Owners(Match match) => new string(Enumerable.Range(0, 16).Select(cell =>
         match.At(cell) is PlacedCard card ? (card.Owner == Side.Player ? 'p' : 'c') : '.').ToArray());
 
+    private static void VerifySession()
+    {
+        var session = new MatchSession();
+        Require(!session.Preview(0) && !session.Confirm(), "Move accepted before card selection");
+        session.Select(0);
+        Require(session.Preview(0), "Opening preview unavailable");
+        session.Cancel();
+        Require(!session.Confirm() && session.Match.Hand.Count == 4 &&
+            session.Match.Score(Side.Player) == 0 && session.Match.Score(Side.Opponent) == 0,
+            "Canceled preview committed a move");
+
+        for (int turn = 0; turn < 8; turn++)
+        {
+            session.Select(0);
+            int cell = Owners(session.Match).IndexOf('.');
+            Require(session.Preview(cell) && session.Confirm(), "Interactive turn stalled");
+            Require(session.Selection == -1 && session.Target == -1 && session.Captures.Count == 0,
+                "Confirmed move left a preview behind");
+        }
+
+        Require(session.Match.Finished && session.Match.Score(Side.Player) +
+            session.Match.Score(Side.Opponent) == 16, "Interactive session did not finish");
+        session.Restart();
+        Require(!session.Match.Finished && session.Match.Hand.Count == 4 &&
+            Owners(session.Match) == new string('.', 16), "Restart did not reset the match");
+    }
+
     private static void Main(string[] args)
     {
         Match match = null;
@@ -75,6 +102,7 @@ internal static class Program
         }
         Require(automated.Finished && played == 16, "Automated match did not finish");
         Require(!automated.TryOpponentMove() && !automated.TryPlace(0, 0), "Move accepted after match end");
-        Console.WriteLine($"Web parity: {games} matches, {moves} moves, {captures} captures. Opponent smoke test passed.");
+        VerifySession();
+        Console.WriteLine($"Web parity: {games} matches, {moves} moves, {captures} captures. Opponent and match session tests passed.");
     }
 }

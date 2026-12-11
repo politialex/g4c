@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Assets/G4C/Match.cs" Link="Match.cs" />
+    <Compile Include="../Assets/G4C/MatchSession.cs" Link="MatchSession.cs" />
   </ItemGroup>
 </Project>

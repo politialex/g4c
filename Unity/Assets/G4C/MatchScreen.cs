@@ -1,43 +1,14 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace G4C
 {
     public sealed class MatchScreen : MonoBehaviour
     {
-        // Active cards with no effects, in the order used by the web catalog.
-        private static readonly Card[] Deck =
-        {
-            new Card(7, 4, 3, 4), new Card(6, 7, 2, 3), new Card(5, 5, 5, 3),
-            new Card(8, 3, 4, 3), new Card(4, 5, 4, 4), new Card(6, 4, 3, 4),
-            new Card(3, 6, 3, 4), new Card(5, 2, 5, 4), new Card(4, 6, 2, 4),
-            new Card(4, 4, 3, 4)
-        };
-
-        private Match match;
-        private int selected = -1;
-        private int target = -1;
-        private IReadOnlyList<int> captures = System.Array.Empty<int>();
-
-        private void Awake() => Restart();
-
-        private void Restart()
-        {
-            var opponent = (Card[])Deck.Clone();
-            System.Array.Reverse(opponent);
-            match = new Match(Deck, opponent, Side.Player);
-            ClearPreview();
-        }
-
-        private void ClearPreview()
-        {
-            selected = -1;
-            target = -1;
-            captures = System.Array.Empty<int>();
-        }
+        private readonly MatchSession session = new MatchSession();
 
         private void OnGUI()
         {
+            var match = session.Match;
             var safe = Screen.safeArea;
             float scale = Mathf.Min(safe.width / 360f, safe.height / 520f);
             var previous = GUI.matrix;
@@ -61,45 +32,36 @@ namespace G4C
                     string owner = Captures(cell) ? "→ Tu" : card.Owner == Side.Player ? "Tu" : "CPU";
                     GUI.Box(bounds, Label(card.Card, owner));
                 }
-                else if (!match.Finished && GUI.Button(bounds, cell == target
-                    ? Label(match.Hand[selected], "Anteprima")
+                else if (!match.Finished && GUI.Button(bounds, cell == session.Target
+                    ? Label(match.Hand[session.Selection], "Anteprima")
                     : $"{(char)('A' + cell % Match.Size)}{cell / Match.Size + 1}"))
                 {
-                    if (match.TryPreview(selected, cell, out var preview))
-                    {
-                        target = cell;
-                        captures = preview;
-                    }
+                    session.Preview(cell);
                 }
             }
 
             if (match.Finished)
             {
                 if (GUI.Button(new Rect(16, 465, 328, 42), "Ricomincia"))
-                    Restart();
+                    session.Restart();
             }
             else
             {
                 var hand = match.Hand;
                 for (int i = 0; i < hand.Count; i++)
-                    if (GUI.Button(new Rect(16 + i * 83, 408, 79, 54), Label(hand[i], i == selected ? "Scelta" : "Carta")))
+                    if (GUI.Button(new Rect(16 + i * 83, 408, 79, 54), Label(hand[i], i == session.Selection ? "Scelta" : "Carta")))
                     {
-                        ClearPreview();
-                        selected = i;
+                        session.Select(i);
                     }
 
-                if (target >= 0)
+                if (session.Target >= 0)
                 {
                     if (GUI.Button(new Rect(16, 471, 160, 36), "Conferma"))
                     {
-                        if (match.TryPlace(selected, target))
-                        {
-                            ClearPreview();
-                            match.TryOpponentMove();
-                        }
+                        session.Confirm();
                     }
                     if (GUI.Button(new Rect(184, 471, 160, 36), "Annulla"))
-                        ClearPreview();
+                        session.Cancel();
                 }
             }
 
@@ -108,16 +70,16 @@ namespace G4C
 
         private string Status(int player, int opponent)
         {
-            if (match.Finished)
+            if (session.Match.Finished)
                 return player == opponent ? "Pareggio" : player > opponent ? "Vittoria" : "Sconfitta";
-            if (target >= 0)
-                return $"Anteprima · catture: {captures.Count}";
-            return selected >= 0 ? "Scegli una casella libera" : "Scegli una carta";
+            if (session.Target >= 0)
+                return $"Anteprima · catture: {session.Captures.Count}";
+            return session.Selection >= 0 ? "Scegli una casella libera" : "Scegli una carta";
         }
 
         private bool Captures(int cell)
         {
-            foreach (int captured in captures)
+            foreach (int captured in session.Captures)
                 if (captured == cell)
                     return true;
             return false;
