@@ -54,6 +54,46 @@ internal static class Program
             Owners(session.Match) == new string('.', 16), "Restart did not reset the match");
     }
 
+    private static void VerifyCaptureCancellation()
+    {
+        var session = new MatchSession();
+        for (int turn = 0; turn < 8; turn++)
+        {
+            var match = session.Match;
+            string before = Owners(match);
+            int handCount = match.Hand.Count;
+            for (int hand = 0; hand < handCount; hand++)
+            {
+                session.Select(hand);
+                for (int cell = 0; cell < before.Length; cell++)
+                {
+                    if (!session.Preview(cell) || session.Captures.Count == 0)
+                        continue;
+
+                    int[] captured = session.Captures.ToArray();
+                    Require(captured.All(target => before[target] == 'c'), "Preview marked a non-enemy cell");
+                    session.Cancel();
+                    Require(!session.Confirm() && MatchUnchanged(match, before, handCount),
+                        "Canceling a capture changed the match");
+                    session.Select(hand);
+                    Require(session.Preview(cell) && session.Captures.SequenceEqual(captured),
+                        "Repeating the preview changed the capture");
+                    Require(session.Confirm() && match.At(cell).HasValue,
+                        "Confirming a capture did not place the card");
+                    return;
+                }
+            }
+
+            session.Select(0);
+            Require(session.Preview(before.IndexOf('.')) && session.Confirm(), "Capture setup stalled");
+        }
+
+        throw new InvalidOperationException("No capture was exercised in the cancellation test");
+    }
+
+    private static bool MatchUnchanged(Match match, string before, int handCount) =>
+        Owners(match) == before && match.Hand.Count == handCount && match.Current == Side.Player;
+
     private static void Main(string[] args)
     {
         Match match = null;
@@ -103,6 +143,7 @@ internal static class Program
         Require(automated.Finished && played == 16, "Automated match did not finish");
         Require(!automated.TryOpponentMove() && !automated.TryPlace(0, 0), "Move accepted after match end");
         VerifySession();
+        VerifyCaptureCancellation();
         Console.WriteLine($"Web parity: {games} matches, {moves} moves, {captures} captures. Opponent and match session tests passed.");
     }
 }
